@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de dízimos</title>
+<link href="https://fonts.googleapis.com/css2?family=Literata:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f4;--surface:#fff;--ink:#16302b;--muted:#5c7069;--line:#d5dfdb;--accent:#1f6b5a;--accent-ink:#fff;--gold:#b98a1e;--danger:#a23b32;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b18;--surface:#172824;--ink:#e6efec;--muted:#93aba3;--line:#2a403a;--accent:#4fb89e;--accent-ink:#0b1a16;--gold:#e0b44c;--danger:#e57d72}}
+:root[data-theme="dark"]{--bg:#0f1b18;--surface:#172824;--ink:#e6efec;--muted:#93aba3;--line:#2a403a;--accent:#4fb89e;--accent-ink:#0b1a16;--gold:#e0b44c;--danger:#e57d72}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 1.7rem/1.2 Literata,Georgia,serif;margin:8px 0 4px}
+h2{font:700 1.2rem/1.3 Literata,Georgia,serif;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:12px 8px;font-weight:600;font-size:1rem;font-family:inherit;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs button{font-size:.88rem;padding:12px 2px}
+#lock{max-width:360px;margin:12vh auto;padding:0 16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:500;font-size:.9rem;margin-bottom:4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px}
+.row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.full{grid-column:1/-1}
+button.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;font-weight:600;font-size:1rem;font-family:inherit;padding:12px 18px;min-height:44px;cursor:pointer;width:100%}
+button.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;font-weight:500;font-size:.9rem;font-family:inherit;padding:8px 12px;min-height:40px;cursor:pointer}
+button.del{background:none;border:0;color:var(--danger);cursor:pointer;font:inherit;font-size:.85rem;padding:8px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.big{font:700 2rem/1.1 Literata,Georgia,serif;color:var(--accent)}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.bar{height:6px;background:var(--line);border-radius:3px;min-width:60px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:3px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.toast{color:var(--accent);font-weight:600;font-size:.9rem;min-height:1.4em;margin-top:8px}
+[hidden]{display:none!important}
+@media print{.tabs,.actions,.noprint,#filtro{display:none!important}body{background:#fff;color:#000}.panel{border:0}}
+</style>
+</head>
+<body>
+<section id="lock" hidden><h1>Controle de dízimos</h1><p class="sub">Digite a senha para entrar.</p><label for="lk">Senha</label><input id="lk" type="password" autocomplete="off" style="margin-bottom:12px"><button class="primary" id="lkOk">Entrar</button><div class="toast" id="lkMsg" role="status"></div></section>
+<main id="app">
+<h1>Controle de dízimos</h1>
+<p class="sub">Registre as contribuições de cada irmão e gere o relatório final.</p>
+
+<div class="tabs noprint" role="tablist">
+  <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Lançamentos</button>
+  <button role="tab" id="t3" aria-selected="false" aria-controls="p3">Irmãos</button>
+  <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Relatório</button>
+  <button role="tab" id="t4" aria-selected="false" aria-controls="p4">Senha</button>
+</div>
+
+<section id="p1" role="tabpanel" aria-labelledby="t1">
+  <div class="panel">
+    <h2>Novo lançamento</h2>
+    <div class="row">
+      <div class="full"><label for="nome">Nome do irmão</label><input id="nome" list="nomes" autocomplete="off" placeholder="Ex.: João da Silva"><datalist id="nomes"></datalist></div>
+      <div><label for="valor">Valor (R$)</label><input id="valor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></div>
+      <div><label for="data">Data</label><input id="data" type="date"></div>
+      <div class="full"><label for="tipo">Tipo</label><select id="tipo"><option>Dízimo</option><option>Oferta</option><option>Missões</option><option>Outro</option></select></div>
+      <div class="full"><button class="primary" id="add">Salvar lançamento</button><button class="ghost" id="cancela" hidden style="width:100%;margin-top:8px">Cancelar edição</button><div class="toast" id="msg" role="status"></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Lançamentos</h2>
+    <input id="busca" type="search" placeholder="Buscar por nome" aria-label="Buscar por nome" style="margin-bottom:10px">
+    <div class="scroll" id="lista"></div>
+  </div>
+  <details class="panel">
+    <summary style="cursor:pointer;font-weight:600">Backup dos dados</summary>
+    <p class="sub" style="margin-top:10px">Copie o backup e guarde em um lugar seguro. Para restaurar, cole o texto abaixo e toque em Restaurar.</p>
+    <textarea id="bk" rows="4" aria-label="Texto do backup" style="width:100%;font:inherit;font-size:.8rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px"></textarea>
+    <div class="actions"><button class="ghost" id="bkCopia">Copiar backup</button><button class="ghost" id="bkRest">Restaurar backup</button></div>
+    <div class="toast" id="msg3" role="status"></div>
+  </details>
+</section>
+
+<section id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+  <div class="panel">
+    <h2 id="irTit">Novo irmão</h2>
+    <div class="row">
+      <div class="full"><label for="irNome">Nome</label><input id="irNome" autocomplete="off" placeholder="Ex.: Maria Souza"></div>
+      <div class="full"><label for="irTel">Telefone</label><input id="irTel" type="tel" inputmode="tel" placeholder="(11) 91234-5678"></div>
+      <div class="full"><button class="primary" id="irAdd">Salvar irmão</button><button class="ghost" id="irCancela" hidden style="width:100%;margin-top:8px">Cancelar edição</button><div class="toast" id="irMsg" role="status"></div></div>
+    </div>
+  </div>
+  <div class="panel"><h2 id="irCont">Lista de irmãos</h2><div class="scroll" id="irLista"></div></div>
+</section>
+
+<section id="p4" role="tabpanel" aria-labelledby="t4" hidden>
+  <div class="panel" id="pwBox"></div>
+  <div class="toast" id="msg4" role="status"></div>
+</section>
+
+<section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+  <div class="panel" id="filtro">
+    <div class="row"><div><label for="periodo">Período</label><select id="periodo"></select></div>
+    <div><label for="tipoF">Tipo</label><select id="tipoF"><option value="todos">Todos os tipos</option><option>Dízimo</option><option>Oferta</option><option>Missões</option><option>Outro</option></select></div></div>
+  </div>
+  <div class="panel" id="relatorio"></div>
+  <div class="actions noprint">
+    <button class="ghost" id="copiar">Copiar relatório</button>
+    <button class="ghost" id="imprimir">Imprimir</button>
+  </div>
+  <div class="toast" id="msg2" role="status"></div>
+</section>
+</main>
+
+<script>
+(function(){
+var KEY='dizimo:lancamentos',KI='dizimo:irmaos',KS='dizimo:senha',dados=[],irmaos=[],cred=null,irEdit=null,editId=null;
+try{irmaos=JSON.parse(localStorage.getItem(KI))||[];}catch(e){irmaos=[];}
+try{cred=JSON.parse(localStorage.getItem(KS));}catch(e){cred=null;}
+try{var s0=localStorage.getItem(KEY);if(s0)dados=JSON.parse(s0)||[];}catch(e){dados=[];}
+dados.forEach(function(d){if(!d.tipo)d.tipo='Dízimo'});
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(dados));}catch(e){}}
+var $=function(id){return document.getElementById(id)};
+var brl=function(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
+var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function rotulo(p){if(p==='todos')return 'Todos os períodos';if(p.indexOf('a:')===0)return 'Ano de '+p.slice(2);var q=p.slice(2).split('-');return meses[+q[1]-1]+' de '+q[0]}
+function dataBR(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function hoje(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function chave(n){return n.toLocaleLowerCase('pt-BR')}
+function copiar(t,ok,fail){
+  function alt(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){fail()}document.body.removeChild(a)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,alt)}else alt();
+}
+$('data').value=hoje();
+
+document.querySelectorAll('.tabs button').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('.tabs button').forEach(function(x){var on=x===b;x.setAttribute('aria-selected',on);$(x.getAttribute('aria-controls')).hidden=!on});
+    if(b.id==='t2')relatorio();if(b.id==='t3')irRender();if(b.id==='t4')pwRender();
+  });
+});
+
+function limpaForm(){editId=null;$('nome').value='';$('valor').value='';$('add').textContent='Salvar lançamento';$('cancela').hidden=true}
+$('cancela').addEventListener('click',function(){limpaForm();aviso('Edição cancelada.')});
+$('add').addEventListener('click',function(){
+  var nome=$('nome').value.trim().replace(/\s+/g,' ');
+  var valor=parseFloat($('valor').value),data=$('data').value;
+  if(!nome){aviso('Digite o nome do irmão.');$('nome').focus();return}
+  if(!(valor>0)){aviso('Digite um valor maior que zero.');$('valor').focus();return}
+  if(!data){aviso('Escolha a data.');return}
+  valor=Math.round(valor*100)/100;
+  if(editId){
+    dados.forEach(function(d){if(String(d.id)===editId){d.nome=nome;d.valor=valor;d.data=data;d.tipo=$('tipo').value}});
+    limpaForm();aviso('Alterações salvas.');
+  }else{
+    dados.push({id:Date.now()+Math.random(),nome:nome,valor:valor,data:data,tipo:$('tipo').value});
+    $('nome').value='';$('valor').value='';aviso('Lançamento salvo.');
+  }
+  salvar();$('nome').focus();render();
+});
+function aviso(t){$('msg').textContent=t}
+
+function render(){
+  var nomes={};dados.forEach(function(d){nomes[chave(d.nome)]=d.nome});irmaos.forEach(function(d){nomes[chave(d.nome)]=d.nome});
+  $('nomes').innerHTML=Object.keys(nomes).sort().map(function(k){return '<option value="'+esc(nomes[k])+'">'}).join('');
+  var q=chave($('busca').value.trim());
+  var l=dados.filter(function(d){return !q||chave(d.nome).indexOf(q)>=0}).sort(function(a,b){return b.data.localeCompare(a.data)||b.id-a.id});
+  if(!l.length){$('lista').innerHTML='<div class="empty">'+(dados.length?'Nenhum lançamento com esse nome.':'Nenhum lançamento ainda. Preencha o formulário acima para começar.')+'</div>';return}
+  $('lista').innerHTML='<table><thead><tr><th>Data</th><th>Irmão</th><th>Tipo</th><th class="n">Valor</th><th></th></tr></thead><tbody>'+
+    l.map(function(d){return '<tr><td>'+dataBR(d.data)+'</td><td>'+esc(d.nome)+'</td><td>'+esc(d.tipo)+'</td><td class="n">'+brl(d.valor)+'</td><td><button class="del" style="color:var(--accent)" data-ed="'+d.id+'" aria-label="Editar lançamento de '+esc(d.nome)+'">Editar</button><button class="del" data-id="'+d.id+'" aria-label="Excluir lançamento de '+esc(d.nome)+'">Excluir</button></td></tr>'}).join('')+'</tbody></table>';
+}
+$('busca').addEventListener('input',render);
+$('lista').addEventListener('click',function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-id'),ed=e.target.getAttribute&&e.target.getAttribute('data-ed');
+  if(ed){
+    var d=dados.filter(function(x){return String(x.id)===ed})[0];if(!d)return;
+    editId=ed;$('nome').value=d.nome;$('valor').value=d.valor;$('data').value=d.data;$('tipo').value=d.tipo;
+    $('add').textContent='Salvar alterações';$('cancela').hidden=false;aviso('Editando o lançamento de '+d.nome+'.');
+    $('nome').scrollIntoView({block:'center'});return;
+  }
+  if(!id)return;
+  if(!confirm('Excluir este lançamento?'))return;
+  dados=dados.filter(function(x){return String(x.id)!==id});
+  if(editId===id)limpaForm();
+  salvar();render();
+});
+
+function periodos(){
+  var ms={},as={};dados.forEach(function(d){ms[d.data.slice(0,7)]=1;as[d.data.slice(0,4)]=1});
+  var atual=$('periodo').value||'todos',ops=['todos'];
+  Object.keys(as).sort().reverse().forEach(function(a){ops.push('a:'+a)});
+  Object.keys(ms).sort().reverse().forEach(function(m){ops.push('m:'+m)});
+  $('periodo').innerHTML=ops.map(function(o){return '<option value="'+o+'">'+rotulo(o)+'</option>'}).join('');
+  $('periodo').value=ops.indexOf(atual)>=0?atual:'todos';
+}
+function resumo(){
+  var p=$('periodo').value,t=$('tipoF').value;
+  var f=dados.filter(function(d){
+    var okp=p==='todos'||(p.indexOf('a:')===0?d.data.slice(0,4)===p.slice(2):d.data.slice(0,7)===p.slice(2));
+    return okp&&(t==='todos'||d.tipo===t)});
+  var m={},tp={};
+  f.forEach(function(d){var k=chave(d.nome);if(!m[k])m[k]={nome:d.nome,total:0,qtd:0};m[k].total+=d.valor;m[k].qtd++;tp[d.tipo]=(tp[d.tipo]||0)+d.valor});
+  var arr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.total-a.total||a.nome.localeCompare(b.nome,'pt-BR')});
+  return{arr:arr,tp:tp,total:arr.reduce(function(s,x){return s+x.total},0),qtd:arr.reduce(function(s,x){return s+x.qtd},0),
+    titulo:rotulo(p)+(t==='todos'?'':' · '+t)};
+}
+function relatorio(){
+  periodos();
+  var r=resumo();
+  if(!r.arr.length){$('relatorio').innerHTML='<div class="empty">Sem dados neste filtro. Registre lançamentos na aba ao lado.</div>';return}
+  var max=r.arr[0].total||1;
+  var tipos=Object.keys(r.tp).map(function(k){return k+': '+brl(r.tp[k])}).join(' | ');
+  $('relatorio').innerHTML='<h2>Relatório: '+esc(r.titulo)+'</h2>'+
+   '<div class="total"><div><div style="color:var(--muted);font-size:.9rem">Total arrecadado</div><div class="big">'+brl(r.total)+'</div></div>'+
+   '<div style="color:var(--muted);font-size:.9rem;text-align:right">'+r.arr.length+' irmãos<br>'+r.qtd+' lançamentos<br>Média: '+brl(r.total/r.arr.length)+' por irmão</div></div>'+
+   '<p class="sub">'+esc(tipos)+'</p>'+
+   '<div class="scroll"><table><thead><tr><th>Irmão</th><th class="n">Lanç.</th><th class="n">Total</th><th class="n">%</th><th></th></tr></thead><tbody>'+
+   r.arr.map(function(x){var pc=r.total?x.total/r.total*100:0;return '<tr><td>'+esc(x.nome)+'</td><td class="n">'+x.qtd+'</td><td class="n">'+brl(x.total)+'</td><td class="n">'+pc.toFixed(1).replace('.',',')+'%</td><td><div class="bar"><i style="width:'+(x.total/max*100)+'%"></i></div></td></tr>'}).join('')+
+   '</tbody><tfoot><tr><td>Total geral</td><td class="n">'+r.qtd+'</td><td class="n">'+brl(r.total)+'</td><td class="n">100%</td><td></td></tr></tfoot></table></div>';
+}
+$('periodo').addEventListener('change',relatorio);$('tipoF').addEventListener('change',relatorio);
+
+$('copiar').addEventListener('click',function(){
+  var r=resumo();
+  if(!r.arr.length){$('msg2').textContent='Não há dados para copiar.';return}
+  var t='RELATÓRIO DE DÍZIMOS: '+r.titulo+'\n\n'+r.arr.map(function(x){return x.nome+': '+brl(x.total)+' ('+x.qtd+' lanç.)'}).join('\n')+'\n\nTotal geral: '+brl(r.total)+'\nIrmãos: '+r.arr.length+' | Lançamentos: '+r.qtd;
+  copiar(t,function(){$('msg2').textContent='Relatório copiado.'},function(){$('msg2').textContent='Não foi possível copiar.'});
+});
+$('imprimir').addEventListener('click',function(){try{window.print()}catch(e){$('msg2').textContent='Impressão indisponível aqui.'}});
+
+$('bkCopia').addEventListener('click',function(){
+  $('bk').value=JSON.stringify({lancamentos:dados,irmaos:irmaos});
+  copiar($('bk').value,function(){$('msg3').textContent='Backup copiado.'},function(){$('msg3').textContent='Selecione o texto e copie manualmente.'});
+});
+$('bkRest').addEventListener('click',function(){
+  try{
+    var raw=JSON.parse($('bk').value),n=Array.isArray(raw)?raw:raw.lancamentos,ni=Array.isArray(raw)?null:raw.irmaos;
+    if(!Array.isArray(n)||!n.every(function(d){return d&&d.nome&&d.valor>0&&d.data}))throw 0;
+    if(!confirm('Isso substitui os '+dados.length+' lançamentos atuais por '+n.length+'. Continuar?'))return;
+    dados=n.map(function(d){return{id:d.id||Date.now()+Math.random(),nome:String(d.nome),valor:+d.valor,data:String(d.data),tipo:d.tipo||'Dízimo'}});
+    if(Array.isArray(ni)){irmaos=ni.filter(function(x){return x&&x.nome}).map(function(x){return{id:x.id||Date.now()+Math.random(),nome:String(x.nome),tel:String(x.tel||'')}});salvarIr()}salvar();render();$('msg3').textContent='Backup restaurado.';
+  }catch(e){$('msg3').textContent='Texto de backup inválido. Cole o conteúdo completo copiado antes.'}
+});
+
+function salvarIr(){try{localStorage.setItem(KI,JSON.stringify(irmaos));}catch(e){}}
+function fmtTel(t){var n=String(t).replace(/\D/g,'');if(n.length===11)return '('+n.slice(0,2)+') '+n.slice(2,7)+'-'+n.slice(7);if(n.length===10)return '('+n.slice(0,2)+') '+n.slice(2,6)+'-'+n.slice(6);return t}
+function irLimpa(){irEdit=null;$('irNome').value='';$('irTel').value='';$('irAdd').textContent='Salvar irmão';$('irCancela').hidden=true;$('irTit').textContent='Novo irmão'}
+$('irCancela').addEventListener('click',function(){irLimpa();$('irMsg').textContent='Edição cancelada.'});
+$('irAdd').addEventListener('click',function(){
+  var nome=$('irNome').value.trim().replace(/\s+/g,' '),tel=$('irTel').value.trim();
+  if(!nome){$('irMsg').textContent='Digite o nome do irmão.';$('irNome').focus();return}
+  if(tel&&tel.replace(/\D/g,'').length<10){$('irMsg').textContent='Telefone incompleto. Inclua o DDD.';$('irTel').focus();return}
+  var dup=irmaos.some(function(x){return chave(x.nome)===chave(nome)&&String(x.id)!==String(irEdit)});
+  if(dup){$('irMsg').textContent='Esse irmão já está na lista.';return}
+  if(irEdit){irmaos.forEach(function(x){if(String(x.id)===String(irEdit)){x.nome=nome;x.tel=fmtTel(tel)}});irLimpa();$('irMsg').textContent='Alterações salvas.'}
+  else{irmaos.push({id:Date.now()+Math.random(),nome:nome,tel:fmtTel(tel)});irLimpa();$('irMsg').textContent='Irmão salvo.'}
+  salvarIr();irRender();render();$('irNome').focus();
+});
+function irRender(){
+  var l=irmaos.slice().sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'})});
+  $('irCont').textContent='Lista de irmãos ('+l.length+')';
+  if(!l.length){$('irLista').innerHTML='<div class="empty">Nenhum irmão cadastrado. Preencha o formulário acima.</div>';return}
+  $('irLista').innerHTML='<table><thead><tr><th>Nome</th><th>Telefone</th><th></th></tr></thead><tbody>'+l.map(function(x){
+    var tel=x.tel?'<a href="tel:+55'+x.tel.replace(/\D/g,'')+'" style="color:var(--accent)">'+esc(x.tel)+'</a>':'<span style="color:var(--muted)">Sem telefone</span>';
+    return '<tr><td>'+esc(x.nome)+'</td><td>'+tel+'</td><td><button class="del" style="color:var(--accent)" data-ed="'+x.id+'" aria-label="Editar '+esc(x.nome)+'">Editar</button><button class="del" data-id="'+x.id+'" aria-label="Excluir '+esc(x.nome)+'">Excluir</button></td></tr>'}).join('')+'</tbody></table>';
+}
+$('irLista').addEventListener('click',function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-id'),ed=e.target.getAttribute&&e.target.getAttribute('data-ed');
+  if(ed){var x=irmaos.filter(function(y){return String(y.id)===ed})[0];if(!x)return;
+    irEdit=ed;$('irNome').value=x.nome;$('irTel').value=x.tel||'';$('irAdd').textContent='Salvar alterações';$('irCancela').hidden=false;$('irTit').textContent='Editar irmão';$('irNome').scrollIntoView({block:'center'});return}
+  if(!id)return;
+  if(!confirm('Excluir este irmão da lista? Os lançamentos dele continuam salvos.'))return;
+  irmaos=irmaos.filter(function(y){return String(y.id)!==id});if(String(irEdit)===id)irLimpa();
+  salvarIr();irRender();render();
+});
+
+function sha(t){
+  if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')});
+  var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return Promise.resolve('f'+h);
+}
+function novoSalt(){var a=new Uint8Array(8);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(var i=0;i<8;i++)a[i]=Math.random()*256;return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function confere(pw){return sha(cred.salt+pw).then(function(h){return h===cred.hash})}
+function define(pw){var salt=novoSalt();return sha(salt+pw).then(function(h){cred={salt:salt,hash:h};try{localStorage.setItem(KS,JSON.stringify(cred))}catch(e){}})}
+function pwMsg(t){$('msg4').textContent=t}
+function campo(id,l){return '<div style="margin-bottom:12px"><label for="'+id+'">'+l+'</label><input id="'+id+'" type="password" autocomplete="off"></div>'}
+function novaOk(){var a=$('n1').value,c=$('n2').value;if(a.length<4){pwMsg('Use pelo menos 4 caracteres.');return null}if(a!==c){pwMsg('As senhas não são iguais.');return null}return a}
+function pwRender(){
+  var b=$('pwBox');
+  if(!cred){
+    b.innerHTML='<h2>Criar senha</h2><p class="sub">Com senha, o app pede a senha sempre que for aberto.</p>'+campo('n1','Nova senha')+campo('n2','Confirmar senha')+'<button class="primary" id="pwOk">Criar senha</button>';
+    $('pwOk').onclick=function(){var a=novaOk();if(a===null)return;define(a).then(function(){pwRender();pwMsg('Senha criada. Anote em um lugar seguro: não há como recuperá-la.')})};
+  }else{
+    b.innerHTML='<h2>Alterar senha</h2>'+campo('s0','Senha atual')+campo('n1','Nova senha')+campo('n2','Confirmar nova senha')+'<button class="primary" id="pwOk">Alterar senha</button><div class="actions"><button class="ghost" id="pwLock">Bloquear agora</button><button class="ghost" id="pwDel">Remover senha</button></div><p class="sub" style="margin-top:12px">Para remover a senha, digite a senha atual e toque em Remover senha.</p>';
+    $('pwOk').onclick=function(){confere($('s0').value).then(function(ok){if(!ok){pwMsg('Senha atual incorreta.');return}var a=novaOk();if(a===null)return;define(a).then(function(){pwRender();pwMsg('Senha alterada.')})})};
+    $('pwDel').onclick=function(){confere($('s0').value).then(function(ok){if(!ok){pwMsg('Digite a senha atual correta para remover.');return}cred=null;try{localStorage.removeItem(KS)}catch(e){}pwRender();pwMsg('Senha removida.')})};
+    $('pwLock').onclick=trava;
+  }
+}
+function trava(){$('app').hidden=true;$('lock').hidden=false;$('lk').value='';$('lkMsg').textContent='';$('lk').focus()}
+function entra(){confere($('lk').value).then(function(ok){if(!ok){$('lkMsg').textContent='Senha incorreta. Tente de novo.';return}$('lock').hidden=true;$('app').hidden=false;pwMsg('')})}
+$('lkOk').addEventListener('click',entra);
+$('lk').addEventListener('keydown',function(e){if(e.key==='Enter')entra()});
+
+render();irRender();pwRender();
+if(cred)trava();
+})();
+</script>
+</body>
+</html>
